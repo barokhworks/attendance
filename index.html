@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barokh Works site attendance</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--ink:#14202e;--mute:#5b6878;--line:#d8dfe7;--brand:#0b5cad;--go:#1a7f37;--stop:#c2410c;--bad:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--brand);color:#fff;padding:16px 18px}
+header b{display:block;font-size:13px;font-weight:500;opacity:.85}
+header h1{margin:2px 0 0;font-size:24px;line-height:1.15}
+main{max-width:520px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.who{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.who strong{font-size:20px}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=tel],textarea{width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;font-size:16px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts input{position:absolute;opacity:0}
+.opts span{display:block;text-align:center;padding:12px 6px;border:2px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer}
+.opts input:checked+span{border-color:var(--brand);background:#e6f0fb;color:var(--brand)}
+.opts input:focus-visible+span{outline:3px solid var(--brand)}
+button.big{width:100%;min-height:64px;margin-top:18px;border:0;border-radius:12px;font:inherit;font-size:22px;font-weight:700;color:#fff;background:var(--go);cursor:pointer}
+button.big.out{background:var(--stop)}
+button.big.alt{background:var(--brand)}
+button.big:disabled{opacity:.6}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.err{background:#fdeaea;color:var(--bad);border:1px solid #f3c4c4;border-radius:10px;padding:12px;margin-bottom:14px;font-weight:600}
+.done{text-align:center}
+.done .tick{width:84px;height:84px;border-radius:50%;margin:6px auto 10px;display:grid;place-items:center;font-size:48px;color:#fff;background:var(--go)}
+.done.out .tick{background:var(--stop)}
+.done .t{font-size:44px;font-weight:800;line-height:1.1}
+.status{font-size:18px}
+.status b{color:var(--go)}
+.pdpa{font-size:13px;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><b>Barokh Works · site attendance</b><h1 id="siteName">Loading…</h1></header>
+<main>
+  <div id="err" class="err hide" role="alert"></div>
+
+  <section id="vLoad" class="card"><p class="mute">Checking this phone…</p></section>
+
+  <section id="vEnrol" class="card hide">
+    <h2 style="margin-top:0">Register this phone</h2>
+    <p class="mute">Do this once. Ask the office for your Worker ID and a 6-digit PIN.</p>
+    <form id="fEnrol">
+      <label for="eId">Worker ID</label><input id="eId" type="text" autocapitalize="characters" autocomplete="off" placeholder="e.g. WP03" required>
+      <label for="ePin">PIN</label><input id="ePin" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+      <p class="pdpa"><b>Personal data notice.</b> Barokh Works Pte Ltd collects your phone's location only at the moment you press Clock in or Clock out, to confirm you are at the work site. We also record the time, the site and basic details of this phone (type, screen size, browser) to check it is your registered phone. Location is not tracked at any other time. The records are used for attendance and payroll and kept as required by the Employment Act. Ask the office to see or correct your records.</p>
+      <label class="chk"><input type="checkbox" id="eAgree" required> I understand and agree</label>
+      <button class="big alt" id="bEnrol">Register phone</button>
+    </form>
+  </section>
+
+  <section id="vMain" class="hide">
+    <div class="card">
+      <div class="who"><strong id="wName"></strong><span class="mute" id="wDate"></span></div>
+      <p class="status" id="wStatus"></p>
+    </div>
+    <form id="fClock" class="card">
+      <div id="outFields" class="hide">
+        <label>MRT / transport today</label>
+        <div class="opts" role="radiogroup">
+          <label style="margin:0"><input type="radio" name="mrt" value="0" checked><span>None</span></label>
+          <label style="margin:0"><input type="radio" name="mrt" value="1"><span>1 way</span></label>
+          <label style="margin:0"><input type="radio" name="mrt" value="2"><span>2 way</span></label>
+        </div>
+        <div id="sunBox" class="hide">
+          <label>Today is a Sunday or public holiday. Did you ask to work today?</label>
+          <div class="opts two">
+            <label style="margin:0"><input type="radio" name="sun" value="Y"><span>Yes, I asked</span></label>
+            <label style="margin:0"><input type="radio" name="sun" value="N"><span>No</span></label>
+          </div>
+        </div>
+        <label for="remarks">OT reason or other sites today (optional)</label>
+        <textarea id="remarks" maxlength="300" placeholder="e.g. 90 SSV 2pm–6pm, OT to finish cabling"></textarea>
+      </div>
+      <div id="codeBox" class="hide">
+        <label for="code">Today's site code</label><input id="code" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits from supervisor">
+      </div>
+      <p class="mute" style="margin:14px 0 0">Your location is checked when you press the button.</p>
+      <button class="big" id="bClock">Clock in</button>
+    </form>
+  </section>
+
+  <section id="vDone" class="card done hide">
+    <div class="tick">✓</div>
+    <div id="dTitle" style="font-weight:700;font-size:20px"></div>
+    <div class="t" id="dTime"></div>
+    <p class="mute" id="dInfo"></p>
+    <button class="big alt" id="bBack" type="button">Done</button>
+  </section>
+
+  <p class="mute" style="text-align:center">Time is taken from the company server, not your phone.</p>
+</main>
+<script>
+{
+/* Paste the Apps Script web app URL here after deploying (ends in /exec). */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwYBVEhqXJtvU1xGzkCyHvEadlf3kWQUbptGsSyggIDtlyN-AYvOhzrYhxW8cPckcHr/exec';
+const TOKEN_KEY = 'bw_att_token';
+
+const $ = id => document.getElementById(id);
+const site = (new URLSearchParams(location.search).get('site') || '').toUpperCase();
+let state = null;
+
+const store = {
+  get() { if (window.DEMO_STORE) return window.DEMO_STORE.get(); try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } },
+  set(v) { if (window.DEMO_STORE) return window.DEMO_STORE.set(v); try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {} }
+};
+
+function deviceInfo() {
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : navigator.platform || 'Other';
+  const model = (ua.match(/Android [^;]*; ([^;)]+)/) || [])[1] || '';
+  const br = /SamsungBrowser/.test(ua) ? 'Samsung' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Other';
+  const s = screen.width < screen.height ? screen.width + 'x' + screen.height : screen.height + 'x' + screen.width;
+  return [os, model.trim(), br, s, navigator.language].filter(Boolean).join(' | ');
+}
+
+async function api(body) {
+  if (window.DEMO_API) return window.DEMO_API(body);
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('Server error ' + r.status);
+  return r.json();
+}
+
+function show(v) {
+  ['vLoad', 'vEnrol', 'vMain', 'vDone'].forEach(x => $(x).classList.toggle('hide', x !== v));
+}
+function err(t) { $('err').textContent = t || ''; $('err').classList.toggle('hide', !t); if (t) scrollTo(0, 0); }
+
+function getGPS() {
+  if (window.DEMO_GPS) return window.DEMO_GPS();
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no(new Error('This phone cannot share location. Please use Chrome or Safari.'));
+    navigator.geolocation.getCurrentPosition(
+      p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      e => no(new Error(e.code === 1 ? 'Location is blocked. Allow location for this page in your browser settings, then try again.'
+        : 'Could not get your location. Turn on Location (GPS), stand in the open and try again.')),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+}
+
+async function load() {
+  err('');
+  if (!site) { $('siteName').textContent = 'No site'; show('vLoad'); return err('Scan the QR code posted at the site.'); }
+  const token = store.get();
+  if (!token) { $('siteName').textContent = 'Site ' + site; return show('vEnrol'); }
+  show('vLoad');
+  try {
+    const r = await api({ action: 'status', token, site });
+    if (!r.ok) { if (r.needEnrol) { show('vEnrol'); } return err(r.error); }
+    state = r;
+    if (!r.site) { $('siteName').textContent = 'Unknown site'; return err('This QR code is not for an active site. Please tell the office.'); }
+    $('siteName').textContent = r.site.name;
+    $('wName').textContent = r.name;
+    $('wDate').textContent = r.date + ' · ' + r.now;
+    const o = r.open;
+    $('wStatus').innerHTML = '';
+    if (o) { $('wStatus').append('Clocked in at '); const b = document.createElement('b'); b.textContent = o.time; $('wStatus').append(b, ' at ' + o.site + '.'); }
+    else $('wStatus').textContent = 'Not clocked in yet.';
+    $('outFields').classList.toggle('hide', !o);
+    $('sunBox').classList.toggle('hide', !(o && r.sunPH));
+    $('codeBox').classList.toggle('hide', !r.codeRequired);
+    $('bClock').textContent = o ? 'Clock out' : 'Clock in';
+    $('bClock').classList.toggle('out', !!o);
+    show('vMain');
+  } catch (e) { err('No connection to the server. Check mobile data and try again.'); }
+}
+
+$('fEnrol').addEventListener('submit', async e => {
+  e.preventDefault(); err('');
+  const b = $('bEnrol'); b.disabled = true; b.textContent = 'Registering…';
+  try {
+    const r = await api({ action: 'enrol', workerId: $('eId').value.trim(), pin: $('ePin').value.trim(), device: deviceInfo() });
+    if (!r.ok) return err(r.error);
+    store.set(r.token); $('fEnrol').reset(); load();
+  } catch (er) { err('No connection to the server. Check mobile data and try again.'); }
+  finally { b.disabled = false; b.textContent = 'Register phone'; }
+});
+
+$('fClock').addEventListener('submit', async e => {
+  e.preventDefault(); err('');
+  const out = !!(state && state.open);
+  if (out && state.sunPH && !document.querySelector('input[name=sun]:checked')) return err('Please answer: did you ask to work today?');
+  const b = $('bClock'), label = b.textContent; b.disabled = true; b.textContent = 'Getting location…';
+  try {
+    const g = await getGPS();
+    b.textContent = 'Sending…';
+    const body = { action: 'clock', token: store.get(), site, type: out ? 'OUT' : 'IN', lat: g.lat, lng: g.lng, accuracy: g.accuracy,
+      code: $('code').value.trim(), device: deviceInfo() };
+    if (out) Object.assign(body, { mrt: document.querySelector('input[name=mrt]:checked').value, remarks: $('remarks').value,
+      sunAsked: (document.querySelector('input[name=sun]:checked') || {}).value === 'Y' });
+    const r = await api(body);
+    if (!r.ok) { if (r.needEnrol) show('vEnrol'); return err(r.error); }
+    $('vDone').classList.toggle('out', out);
+    $('dTitle').textContent = out ? 'Clocked out' : 'Clocked in';
+    $('dTime').textContent = r.time;
+    $('dInfo').textContent = r.site + ' · ' + r.date + (out ? ' · ' + r.hours + ' h on site' : '');
+    $('fClock').reset(); $('code').value = '';
+    show('vDone');
+  } catch (er) { err(er.message || 'Something went wrong. Try again.'); }
+  finally { b.disabled = false; b.textContent = label; }
+});
+
+$('bBack').addEventListener('click', load);
+window.BW_RELOAD = load;
+load();
+}
+</script>
+</body>
+</html>
