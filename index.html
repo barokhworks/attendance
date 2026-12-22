@@ -69,13 +69,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
       <p class="status" id="wStatus"></p>
     </div>
     <form id="fClock" class="card">
-      <div id="outFields" class="hide">
-        <label>MRT / transport today</label>
-        <div class="opts" role="radiogroup">
-          <label style="margin:0"><input type="radio" name="mrt" value="0" checked><span>None</span></label>
-          <label style="margin:0"><input type="radio" name="mrt" value="1"><span>1 way</span></label>
-          <label style="margin:0"><input type="radio" name="mrt" value="2"><span>2 way</span></label>
+      <div id="trBox" class="hide">
+        <label id="trQ">How did you come to site today?</label>
+        <div class="opts two" role="radiogroup" aria-labelledby="trQ">
+          <label style="margin:0"><input type="radio" name="tr" value="Public"><span>Public transport (MRT / bus)</span></label>
+          <label style="margin:0"><input type="radio" name="tr" value="Company"><span>Company transport</span></label>
         </div>
+      </div>
+      <div id="outFields" class="hide">
         <div id="sunBox" class="hide">
           <label>Today is a Sunday or public holiday. Did you ask to work today?</label>
           <div class="opts two">
@@ -171,6 +172,8 @@ async function load() {
     if (o) { $('wStatus').append('Clocked in at '); const b = document.createElement('b'); b.textContent = o.time; $('wStatus').append(b, ' at ' + o.site + '.'); }
     else $('wStatus').textContent = 'Not clocked in yet.';
     $('outFields').classList.toggle('hide', !o);
+    $('trBox').classList.toggle('hide', !(o || r.firstIn));
+    $('trQ').textContent = o ? 'How are you going home?' : 'How did you come to site today?';
     $('sunBox').classList.toggle('hide', !(o && r.sunPH));
     $('codeBox').classList.toggle('hide', !r.codeRequired);
     $('bClock').textContent = o ? 'Clock out' : 'Clock in';
@@ -193,14 +196,16 @@ $('fEnrol').addEventListener('submit', async e => {
 $('fClock').addEventListener('submit', async e => {
   e.preventDefault(); err('');
   const out = !!(state && state.open);
+  const tr = document.querySelector('input[name=tr]:checked');
+  if ((out || state.firstIn) && !tr) return err(out ? 'Please choose how you are going home.' : 'Please choose how you came to site.');
   if (out && state.sunPH && !document.querySelector('input[name=sun]:checked')) return err('Please answer: did you ask to work today?');
   const b = $('bClock'), label = b.textContent; b.disabled = true; b.textContent = 'Getting location…';
   try {
     const g = await getGPS();
     b.textContent = 'Sending…';
     const body = { action: 'clock', token: store.get(), site, type: out ? 'OUT' : 'IN', lat: g.lat, lng: g.lng, accuracy: g.accuracy,
-      code: $('code').value.trim(), device: deviceInfo() };
-    if (out) Object.assign(body, { mrt: document.querySelector('input[name=mrt]:checked').value, remarks: $('remarks').value,
+      code: $('code').value.trim(), device: deviceInfo(), transport: tr ? tr.value : '' };
+    if (out) Object.assign(body, { remarks: $('remarks').value,
       sunAsked: (document.querySelector('input[name=sun]:checked') || {}).value === 'Y' });
     const r = await api(body);
     if (!r.ok) { if (r.needEnrol) show('vEnrol'); return err(r.error); }
